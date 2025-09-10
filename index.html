@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Game</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: #222;
+            color: #fff;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        .landing {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            width: 100vw;
+            position: absolute;
+            top: 0; left: 0;
+            background: #222;
+            z-index: 2;
+            transition: opacity 0.5s;
+        }
+        .snake-animation {
+            width: 220px;
+            height: 40px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .snake-dot {
+            width: 20px;
+            height: 20px;
+            background: #0f0;
+            border-radius: 50%;
+            position: absolute;
+            top: 10px;
+            animation: snake-move 2s linear infinite;
+        }
+        .snake-dot:nth-child(2) { animation-delay: 0.1s; }
+        .snake-dot:nth-child(3) { animation-delay: 0.2s; }
+        .snake-dot:nth-child(4) { animation-delay: 0.3s; }
+        .snake-dot:nth-child(5) { animation-delay: 0.4s; }
+        .snake-dot:nth-child(6) { animation-delay: 0.5s; }
+        .snake-dot:nth-child(7) { animation-delay: 0.6s; }
+        .snake-dot:nth-child(8) { animation-delay: 0.7s; }
+        .snake-dot:nth-child(9) { animation-delay: 0.8s; }
+        .snake-dot:nth-child(10) { animation-delay: 0.9s; }
+        @keyframes snake-move {
+            0% { left: 0; }
+            50% { left: 200px; }
+            100% { left: 0; }
+        }
+        .landing h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+        .landing p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            color: #aaa;
+        }
+        .start-btn {
+            padding: 12px 36px;
+            font-size: 1.2rem;
+            background: linear-gradient(90deg, #0f0, #0ff);
+            color: #222;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 2px 8px #0008;
+            transition: background 0.3s, transform 0.2s;
+        }
+        .start-btn:hover {
+            background: linear-gradient(90deg, #0ff, #0f0);
+            transform: scale(1.05);
+        }
+        #gameCanvas {
+            background: #111;
+            border: 6px solid #39FF14;
+            box-shadow: 0 0 24px #39FF1488, 0 0 8px #0f0 inset;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing" id="landingPage">
+        <div class="snake-animation">
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+            <div class="snake-dot"></div>
+        </div>
+        <h1>Snake Game</h1>
+        <p>Eat the food. Grow the snake. Don’t hit the walls or yourself!</p>
+        <button class="start-btn" id="startGameBtn">Start Game</button>
+    </div>
+    <div class="levels" id="levelsPage" style="display:none; flex-direction:column; align-items:center; justify-content:center; height:100vh; width:100vw; position:absolute; top:0; left:0; background:#222; z-index:2;">
+        <h1>Select Level</h1>
+        <div style="display:flex; gap:20px; margin-top:30px;">
+            <button class="start-btn" id="easyBtn">Easy</button>
+            <button class="start-btn" id="mediumBtn">Medium</button>
+            <button class="start-btn" id="hardBtn">Hard</button>
+        </div>
+    </div>
+    <div class="game-container" id="gameContainer" style="display:none; flex-direction:column; align-items:center; justify-content:center; width:100vw; height:100vh; position:relative;">
+        <h1>Snake Game</h1>
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div style="width:400px; display:flex; justify-content:space-between; align-items:center; margin:0 0 12px 0; padding:8px 18px; background:#181818ee; border-radius:16px; box-shadow:0 2px 12px #0006; border:2px solid #222;">
+            <div id="scoreDisplay" style="font-size:1.2rem; color:#39FF14; font-weight:bold; letter-spacing:1px; text-shadow:0 0 6px #111, 0 0 8px #39FF1488;">Score: 0</div>
+            <div id="timerDisplay" style="font-size:1.1rem; color:#00eaff; font-weight:bold; letter-spacing:1px; text-shadow:0 0 6px #111, 0 0 8px #00eaff88;">Time: 0s</div>
+            <div id="highScoreDisplay" style="font-size:1.1rem; color:#FFD700; font-weight:bold; letter-spacing:1px; text-shadow:0 0 6px #111, 0 0 8px #FFD70088;">High Score: 0</div>
+        </div>
+        <button id="themeBtn" title="Switch Theme" style="position:absolute; top:24px; right:24px; z-index:10; width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#222,#39FF14); color:#fff; border:2px solid #39FF14; box-shadow:0 2px 8px #0006; font-size:1.5rem; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;">
+            <span style="font-size:1.5rem;">🎨</span>
+        </button>
+        <button id="homeFloatingBtn" title="Home" style="position:absolute; top:24px; left:24px; z-index:10; width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#222,#39FF14); color:#fff; border:2px solid #39FF14; box-shadow:0 2px 8px #0006; font-size:1.5rem; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;">
+            <span style="font-size:1.5rem;">🏠</span>
+        </button>
+        <button id="soundToggleBtn" title="Toggle Sound" style="position:absolute; top:24px; right:80px; z-index:10; width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,#222,#39FF14); color:#fff; border:2px solid #39FF14; box-shadow:0 2px 8px #0006; font-size:1.5rem; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:background 0.2s;">
+            <span id="soundIcon" style="font-size:1.5rem;">🔊</span>
+        </button>
+        <button class="start-btn" id="restartBtn" style="margin-top:24px;">Restart</button>
+    </div>
+    <div id="gameOverModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.55); z-index:100; align-items:center; justify-content:center;">
+        <div style="background:#222; border-radius:18px; box-shadow:0 4px 32px #000a; padding:36px 32px 28px 32px; display:flex; flex-direction:column; align-items:center; min-width:320px;">
+            <h2 style="color:#39FF14; margin-bottom:12px;">Game Over</h2>
+            <div id="finalScore" style="font-size:1.5rem; color:#fff; margin-bottom:24px;"></div>
+            <div style="display:flex; gap:18px;">
+                <button id="refreshBtn" class="start-btn" style="padding:10px 28px;">Restart</button>
+                <button id="homeBtn" class="start-btn" style="padding:10px 28px; background:linear-gradient(90deg,#fff,#39FF14); color:#222;">Home</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Start game immediately on Start Game button
+        document.getElementById('startGameBtn').addEventListener('click', function() {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('levelsPage').style.display = 'flex';
+        });
+        // Level button logic
+        const levelSpeeds = { Easy: 250, Medium: 180, Hard: 120 };
+        let currentLevel = 'Medium'; // default
+        let gameSpeed = levelSpeeds[currentLevel];
+        document.getElementById('easyBtn').onclick = function() {
+            currentLevel = 'Easy';
+            gameSpeed = levelSpeeds[currentLevel];
+            document.getElementById('levelsPage').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            startSnakeGame();
+        };
+        document.getElementById('mediumBtn').onclick = function() {
+            currentLevel = 'Medium';
+            gameSpeed = levelSpeeds[currentLevel];
+            document.getElementById('levelsPage').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            startSnakeGame();
+        };
+        document.getElementById('hardBtn').onclick = function() {
+            currentLevel = 'Hard';
+            gameSpeed = levelSpeeds[currentLevel];
+            document.getElementById('levelsPage').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'flex';
+            startSnakeGame();
+        };
+
+        // Add restart button logic
+        document.getElementById('restartBtn').addEventListener('click', function() {
+            gameSpeed = levelSpeeds[currentLevel];
+            startSnakeGame();
+        });
+
+        // Snake game logic
+        let canvas, ctx, gridSize, tileCount, snake, direction, food, gameOver, score, gameLoopTimeout;
+        let frameCount = 0; // For animation
+        let isBigFood = false; // Track if current food is big
+        let paused = false;
+        let lastDirection = { x: 1, y: 0 };
+        let highScore = parseInt(localStorage.getItem('snakeHighScore') || '0');
+        let timer = 0;
+        let timerInterval = null;
+        let theme = 'classic';
+        // Animate background gradient
+        let bgAngle = 0;
+        function animateBackground() {
+            bgAngle += 0.002;
+            const canvas = document.getElementById('gameCanvas');
+            if (theme === 'classic') {
+                document.body.style.background = `radial-gradient(ellipse at top left, #333 0%, #111 100%), linear-gradient(${Math.sin(bgAngle) * 30 + 120}deg, #222 0%, #2220 100%)`;
+                canvas.style.border = '6px solid #39FF14';
+                canvas.style.boxShadow = '0 0 24px #39FF14cc, 0 0 12px #0f0 inset';
+            } else if (theme === 'jungle') {
+                document.body.style.background = `linear-gradient(${Math.sin(bgAngle) * 30 + 120}deg, #4e9a06 0%, #b6e36c 100%)`;
+                canvas.style.border = '6px solid #5a3c0a';
+                canvas.style.boxShadow = '0 0 24px #5a3c0acc, 0 0 12px #b6e36c88 inset';
+            }
+            requestAnimationFrame(animateBackground);
+        }
+        function setTheme(newTheme) {
+            theme = newTheme;
+            animateBackground();
+        }
+        function startTimer() {
+            timer = 0;
+            document.getElementById('timerDisplay').textContent = 'Time: 0s';
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!paused && !gameOver && (direction.x !== 0 || direction.y !== 0)) {
+                    timer++;
+                    document.getElementById('timerDisplay').textContent = 'Time: ' + timer + 's';
+                }
+            }, 1000);
+        }
+        function stopTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+        const eatSound = new Audio('eat.mp3'); // Sound effect for eating food
+        const bgm = new Audio('bgm.mp3'); // Background music
+        bgm.loop = true;
+        let bgmMuted = false;
+        let bgmPlaying = false;
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        // Always update icon on load
+        soundIcon.textContent = bgmMuted ? '🔇' : '🔊';
+        // Only allow play after user interaction
+        let userInteracted = false;
+        function enableUserInteraction() {
+            if (!userInteracted) {
+                userInteracted = true;
+                document.removeEventListener('keydown', enableUserInteraction);
+                document.removeEventListener('mousedown', enableUserInteraction);
+            }
+        }
+        document.addEventListener('keydown', enableUserInteraction);
+        document.addEventListener('mousedown', enableUserInteraction);
+        soundToggleBtn.onclick = function() {
+            if (!userInteracted) return; // Don't play until user interacts
+            bgmMuted = !bgmMuted;
+            if (bgmMuted) {
+                bgm.pause();
+                bgmPlaying = false;
+                soundIcon.textContent = '🔇';
+            } else {
+                if (!bgmPlaying) {
+                    bgm.currentTime = 0;
+                    bgm.play().then(()=>{bgmPlaying=true;}).catch(()=>{});
+                }
+                soundIcon.textContent = '🔊';
+            }
+        };
+        function playBgmIfAllowed() {
+            if (!userInteracted) return;
+            if (!bgmMuted && !bgmPlaying) {
+                bgm.currentTime = 0;
+                bgm.play().then(()=>{bgmPlaying=true;}).catch(()=>{});
+                soundIcon.textContent = '🔊';
+            }
+        }
+        function stopBgm() {
+            if (bgmPlaying) {
+                bgm.pause();
+                bgm.currentTime = 0;
+                bgmPlaying = false;
+            }
+        }
+        function startSnakeGame() {
+            stopTimer();
+            startTimer();
+            highScore = parseInt(localStorage.getItem('snakeHighScore') || '0');
+            hideGameOverModal();
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            gridSize = 20;
+            tileCount = canvas.width / gridSize;
+            snake = [{ x: 10, y: 10 }];
+            direction = { x: 0, y: 0 }; // Not moving until key press
+            food = { x: 5, y: 5 };
+            gameOver = false;
+            score = 0;
+            draw();
+            placeFood();
+            document.getElementById('scoreDisplay').textContent = 'Score: 0';
+            if (gameLoopTimeout) clearTimeout(gameLoopTimeout);
+            playBgmIfAllowed();
+            gameLoop();
+        }
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            frameCount++;
+            // Jungle theme: draw trees and grass
+            if (theme === 'jungle') {
+                // Draw tree silhouettes (left and right)
+                ctx.save();
+                ctx.globalAlpha = 0.18;
+                ctx.fillStyle = '#2e4d1a';
+                // Left tree trunk
+                ctx.fillRect(18, 60, 16, 120);
+                // Left tree canopy
+                ctx.beginPath();
+                ctx.arc(26, 60, 36, Math.PI, 2 * Math.PI);
+                ctx.arc(26, 90, 28, Math.PI, 2 * Math.PI);
+                ctx.fill();
+                // Right tree trunk
+                ctx.fillRect(ctx.canvas.width - 34, 80, 16, 100);
+                // Right tree canopy
+                ctx.beginPath();
+                ctx.arc(ctx.canvas.width - 26, 80, 32, Math.PI, 2 * Math.PI);
+                ctx.arc(ctx.canvas.width - 26, 110, 24, Math.PI, 2 * Math.PI);
+                ctx.fill();
+                ctx.restore();
+                // Draw animated grass at the bottom
+                ctx.save();
+                let bladeCount = 32;
+                for (let i = 0; i < bladeCount; i++) {
+                    let x = (ctx.canvas.width / bladeCount) * i + 4;
+                    let bladeHeight = 18 + Math.sin(frameCount / 8 + i) * 6;
+                    ctx.beginPath();
+                    ctx.moveTo(x, ctx.canvas.height);
+                    ctx.lineTo(x + 2, ctx.canvas.height - bladeHeight);
+                    ctx.lineTo(x + 4, ctx.canvas.height);
+                    ctx.closePath();
+                    ctx.fillStyle = i % 2 === 0 ? '#5fae3e' : '#7bcf4c';
+                    ctx.globalAlpha = 0.7;
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+            // Draw snake shadow (soft, 3D)
+            for (let i = 0; i < snake.length; i++) {
+                const segment = snake[i];
+                let offset = 0;
+                if (i > 0) {
+                    offset = Math.sin((frameCount / 4) - i * 0.5) * 3;
+                }
+                let x = segment.x * gridSize;
+                let y = segment.y * gridSize + offset + 6; // deeper shadow
+                ctx.save();
+                ctx.globalAlpha = 0.18;
+                let segRadius = gridSize * (0.48 - 0.18 * (i / (snake.length - 1 || 1)));
+                ctx.beginPath();
+                ctx.arc(x + gridSize / 2, y + gridSize / 2, segRadius * 1.08, 0, Math.PI * 2);
+                ctx.fillStyle = '#000';
+                ctx.filter = 'blur(2px)';
+                ctx.fill();
+                ctx.filter = 'none';
+                ctx.restore();
+            }
+            // Draw snake body (overlapping, gradient, tapering, animated gloss)
+            let glossOffset = Math.sin(frameCount / 20) * 0.5;
+            for (let i = snake.length - 1; i >= 0; i--) {
+                const segment = snake[i];
+                let offset = 0;
+                if (i > 0) {
+                    offset = Math.sin((frameCount / 4) - i * 0.5) * 3;
+                }
+                let x = segment.x * gridSize;
+                let y = segment.y * gridSize + offset;
+                let segRadius = gridSize * (0.44 - 0.18 * (i / (snake.length - 1 || 1)));
+                let colorStop = i / (snake.length - 1 || 1);
+                let bodyColor, shadowColor;
+                if (theme === 'jungle') {
+                    // Jungle: brown/olive snake with yellowish belly
+                    bodyColor = `hsl(${45 + colorStop * 30}, 60%, ${38 - colorStop * 10}%)`;
+                    shadowColor = '#5a3c0a';
+                } else {
+                    // Classic: neon green
+                    bodyColor = `hsl(${90 - colorStop * 30}, 60%, ${45 - colorStop * 15}%)`;
+                    shadowColor = '#7cfc00';
+                }
+                if (i === 0) {
+                    // Head: realistic with nostrils, eyes, mouth
+                    ctx.save();
+                    ctx.translate(x + gridSize / 2, y + gridSize / 2);
+                    let angle = 0;
+                    if (lastDirection.x === 1) angle = 0;
+                    else if (lastDirection.x === -1) angle = Math.PI;
+                    else if (lastDirection.y === -1) angle = -Math.PI / 2;
+                    else if (lastDirection.y === 1) angle = Math.PI / 2;
+                    ctx.rotate(angle);
+                    // Head shape
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, gridSize * 0.52, gridSize * 0.48, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = theme === 'jungle' ? 'hsl(45, 60%, 38%)' : 'hsl(90, 60%, 45%)';
+                    ctx.shadowColor = shadowColor;
+                    ctx.shadowBlur = 10;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    // Animated gloss highlight
+                    ctx.save();
+                    ctx.globalAlpha = 0.5;
+                    ctx.beginPath();
+                    ctx.ellipse(-gridSize * (0.12 + glossOffset * 0.2), -gridSize * 0.18, gridSize * 0.18, gridSize * 0.08, -0.5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                    ctx.fill();
+                    ctx.restore();
+                    // Nostrils
+                    ctx.beginPath();
+                    ctx.arc(-gridSize * 0.13, gridSize * 0.18, gridSize * 0.04, 0, Math.PI * 2);
+                    ctx.arc(gridSize * 0.13, gridSize * 0.18, gridSize * 0.04, 0, Math.PI * 2);
+                    ctx.fillStyle = '#222';
+                    ctx.globalAlpha = 0.5;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    // Mouth
+                    ctx.beginPath();
+                    ctx.arc(0, gridSize * 0.22, gridSize * 0.16, 0, Math.PI, false);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#222';
+                    ctx.stroke();
+                    // Tongue flick (every 20 frames, visible for 8 frames)
+                    if (frameCount % 20 < 8) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, -gridSize / 2);
+                        ctx.lineTo(0, -gridSize / 2 - 12);
+                        ctx.strokeStyle = '#f44';
+                        ctx.lineWidth = 3;
+                        ctx.stroke();
+                        // Forked tongue
+                        ctx.beginPath();
+                        ctx.moveTo(0, -gridSize / 2 - 12);
+                        ctx.lineTo(3, -gridSize / 2 - 16);
+                        ctx.moveTo(0, -gridSize / 2 - 12);
+                        ctx.lineTo(-3, -gridSize / 2 - 16);
+                        ctx.strokeStyle = '#f44';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                    // Eyes (move in direction)
+                    ctx.beginPath();
+                    ctx.arc(gridSize * 0.15, -gridSize * 0.18, gridSize * 0.12, 0, Math.PI * 2); // right eye
+                    ctx.arc(gridSize * -0.15, -gridSize * 0.18, gridSize * 0.12, 0, Math.PI * 2); // left eye
+                    ctx.fillStyle = '#222';
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    // Overlapping, rounded, gradient, tapering body
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(x + gridSize / 2, y + gridSize / 2, segRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = bodyColor;
+                    ctx.shadowColor = shadowColor;
+                    ctx.shadowBlur = 4;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    // Animated gloss highlight
+                    ctx.globalAlpha = 0.3;
+                    ctx.beginPath();
+                    ctx.ellipse(x + gridSize / 2 - glossOffset * 6, y + gridSize / 2.5, segRadius * 0.8, segRadius * 0.25, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fff';
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    ctx.restore();
+                }
+            }
+            // Draw food (normal or big, 3D effect)
+            const foodCenterX = food.x * gridSize + gridSize / 2;
+            const foodCenterY = food.y * gridSize + gridSize / 2;
+            const foodRadius = isBigFood ? gridSize * 0.55 : gridSize * 0.35;
+            ctx.save();
+            // Food shadow
+            ctx.globalAlpha = 0.18;
+            ctx.beginPath();
+            ctx.arc(foodCenterX, foodCenterY + 6, foodRadius * 1.08, 0, Math.PI * 2);
+            ctx.fillStyle = '#000';
+            ctx.filter = 'blur(2px)';
+            ctx.fill();
+            ctx.filter = 'none';
+            ctx.globalAlpha = 1;
+            // Food body
+            ctx.beginPath();
+            ctx.arc(foodCenterX, foodCenterY, foodRadius, 0, Math.PI * 2);
+            if (theme === 'jungle') {
+                if (isBigFood) {
+                    ctx.fillStyle = '#a259e6'; // purple for big food
+                    ctx.shadowColor = '#a259e6';
+                    ctx.shadowBlur = 16;
+                } else {
+                    ctx.fillStyle = '#ff9800'; // orange for normal food
+                    ctx.shadowColor = '#ff9800';
+                    ctx.shadowBlur = 8;
+                }
+            } else {
+                if (isBigFood) {
+                    ctx.fillStyle = 'gold';
+                    ctx.shadowColor = 'gold';
+                    ctx.shadowBlur = 16;
+                } else {
+                    ctx.fillStyle = '#f00';
+                    ctx.shadowColor = '#f00';
+                    ctx.shadowBlur = 8;
+                }
+            }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            // Animated gloss highlight on food
+            ctx.save();
+            ctx.globalAlpha = 0.6;
+            ctx.beginPath();
+            ctx.ellipse(foodCenterX - foodRadius * (0.3 + glossOffset * 0.3), foodCenterY - foodRadius * 0.4, foodRadius * 0.4, foodRadius * 0.18, -0.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.7)';
+            ctx.fill();
+            ctx.restore();
+            ctx.restore();
+            // Update score, timer, and high score display
+            document.getElementById('scoreDisplay').textContent = 'Score: ' + score;
+            document.getElementById('highScoreDisplay').textContent = 'High Score: ' + highScore;
+            document.getElementById('timerDisplay').textContent = 'Time: ' + timer + 's';
+        }
+        function update() {
+            if (gameOver) return;
+            // Don't move until a direction is chosen
+            if (direction.x === 0 && direction.y === 0) return;
+            const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+            // Check collision with walls
+            if (
+                head.x < 0 || head.x >= tileCount ||
+                head.y < 0 || head.y >= tileCount
+            ) {
+                gameOver = true;
+                stopBgm();
+                setTimeout(() => showGameOverModal(), 100);
+                return;
+            }
+            // Check collision with self
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver = true;
+                    stopBgm();
+                    setTimeout(() => showGameOverModal(), 100);
+                    return;
+                }
+            }
+            snake.unshift(head);
+            // Check if food eaten
+            if (head.x === food.x && head.y === food.y) {
+                score += isBigFood ? 3 : 1;
+                eatSound.currentTime = 0; // Rewind if played rapidly
+                eatSound.play();          // Play sound
+                placeFood();
+            } else {
+                snake.pop();
+            }
+        }
+        function placeFood() {
+            // 1 in 5 chance for big food
+            isBigFood = Math.random() < 0.2;
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount)
+            };
+            // Make sure food doesn't spawn on the snake
+            for (let segment of snake) {
+                if (food.x === segment.x && food.y === segment.y) {
+                    placeFood();
+                    return;
+                }
+            }
+        }
+        function showGameOverModal() {
+            stopTimer();
+            // Update high score if needed
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('snakeHighScore', highScore);
+            }
+            document.getElementById('finalScore').textContent = 'Your score: ' + score;
+            document.getElementById('gameOverModal').style.display = 'flex';
+        }
+        function hideGameOverModal() {
+            document.getElementById('gameOverModal').style.display = 'none';
+        }
+        document.addEventListener('keydown', e => {
+            if (document.getElementById('gameContainer').style.display !== 'flex') return;
+            // Prevent page scroll for arrow keys and spacebar
+            if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," ","Space"].includes(e.key) || e.code === 'Space') {
+                e.preventDefault();
+            }
+            if (e.key === ' ' || e.code === 'Space') {
+                e.preventDefault();
+                paused = !paused;
+                if (!paused) gameLoop();
+                return;
+            }
+            switch (e.key) {
+                case 'ArrowUp':
+                    if (direction.y === 1) break;
+                    direction = { x: 0, y: -1 };
+                    break;
+                case 'ArrowDown':
+                    if (direction.y === -1) break;
+                    direction = { x: 0, y: 1 };
+                    break;
+                case 'ArrowLeft':
+                    if (direction.x === 1) break;
+                    direction = { x: -1, y: 0 };
+                    break;
+                case 'ArrowRight':
+                    if (direction.x === -1) break;
+                    direction = { x: 1, y: 0 };
+                    break;
+            }
+            if (direction.x !== 0 || direction.y !== 0) lastDirection = { ...direction };
+        });
+        function gameLoop() {
+            if (!paused) {
+                update();
+                draw();
+            }
+            if (!gameOver && !paused) {
+                gameLoopTimeout = setTimeout(gameLoop, gameSpeed);
+            }
+        }
+        // Modal button logic
+        document.getElementById('refreshBtn').onclick = function() {
+            hideGameOverModal();
+            stopTimer();
+            startTimer();
+            startSnakeGame();
+        };
+        document.getElementById('homeBtn').onclick = function() {
+            hideGameOverModal();
+            document.getElementById('gameContainer').style.display = 'none';
+            document.getElementById('landingPage').style.display = 'flex';
+            stopTimer();
+        };
+        document.getElementById('homeFloatingBtn').onclick = function() {
+            document.getElementById('gameContainer').style.display = 'none';
+            document.getElementById('landingPage').style.display = 'flex';
+            stopTimer();
+            hideGameOverModal();
+        };
+        // Start background animation
+        animateBackground();
+        document.getElementById('themeBtn').onclick = function() {
+            setTheme(theme === 'classic' ? 'jungle' : 'classic');
+            draw(); // Force redraw for immediate theme visuals
+        };
+    </script>
+</body>
+</html> 
